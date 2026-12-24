@@ -24,6 +24,9 @@ jobs:
       - name: Build and package using upstream routine
         shell: cmd
         run: call build-release.bat
+      - name: Regression tests using the built LuaJIT
+        shell: cmd
+        run: call tools\luatest\compat_delivery.cmd
       - name: Validate release files and write checksums
         shell: pwsh
         run: |
@@ -38,11 +41,11 @@ jobs:
             "$hash  $name"
           }
           $lines | Set-Content -Encoding ascii (Join-Path $root "COMPAT-SHA256.txt")
-          @("Upstream: 0.9.78", "Patch: R4", "Commit: $env:GITHUB_SHA", "Experimental build; no live game verification.") | Set-Content -Encoding ascii (Join-Path $root "COMPAT-BUILD.txt")
+          @("Upstream: 0.9.78", "Patch: R5", "Commit: $env:GITHUB_SHA", "Experimental build; no live game verification.") | Set-Content -Encoding ascii (Join-Path $root "COMPAT-BUILD.txt")
       - name: Upload test package
         uses: actions/upload-artifact@v4
         with:
-          name: VanaCore-0.9.78-compat-R4
+          name: VanaCore-0.9.78-compat-R5
           path: build/package/VanaCore/
           if-no-files-found: error
           retention-days: 14

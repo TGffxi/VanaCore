@@ -2079,7 +2079,8 @@ local noted = {}
 --     its 4-byte header first, as it came and as it is now
 --   'incoming text' (original, modified, original_mode, modified_mode, blocked): each line coming into the chat log
 --   'outgoing text' (original, modified, blocked, source): line going to the game that no command took
---   Source 1 for the verified chat-input route; leave other routes at their previous arity.
+--   Source 1 only for explicitly tagged Windower chat.input. Native mode 1 also includes game/menu actions;
+--   it is not sufficient proof of chat provenance. Leave all other routes at their original arity.
 -- VanaCore's event is listened for once an addon listens for one of these (until then they go by without calling in).
 local CHANGING = {
     ['incoming chunk'] = { event = 'packet_in', field = 'data_modified',
@@ -2094,8 +2095,8 @@ local CHANGING = {
                           end },
     ['outgoing text'] = { event = 'text_out', field = 'message_modified',
                           args = function (e)
-                              -- Source 1 for chat input. Do not assign unverified source codes.
-                              if e.windower_chat_input or (not e.injected and e.mode == 1) then
+                              -- Only explicitly tagged chat.input. Never infer provenance from the game mode.
+                              if e.windower_chat_input == true then
                                   return e.message, e.message_modified, e.blocked, 1
                               end
                               return e.message, e.message_modified, e.blocked
