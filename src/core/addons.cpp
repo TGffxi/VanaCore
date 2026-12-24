@@ -2483,6 +2483,10 @@ bool on_text(bool incoming, chat::Text& text)
         lua_setfield(L, -2, "message_modified");
         lua_pushboolean(L, text.injected);
         lua_setfield(L, -2, "injected");
+        if (!incoming) {
+            lua_pushboolean(L, text.windower_chat_input);
+            lua_setfield(L, -2, "windower_chat_input");
+        }
         lua_pushboolean(L, blocked);
         lua_setfield(L, -2, "blocked");
         lua_pushvalue(L, -1);

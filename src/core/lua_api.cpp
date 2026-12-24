@@ -897,9 +897,13 @@ int chat_run(lua_State* L)
 {
     size_t length = 0;
     const char* line = luaL_checklstring(L, 1, &length);
-    int mode = static_cast<int>(luaL_optinteger(L, 2, 1)) & ~(chat::kTyped | chat::kFromAddon);
-    if (lua_toboolean(L, 3))
+    int mode = static_cast<int>(luaL_optinteger(L, 2, 1)) &
+               ~(chat::kTyped | chat::kFromAddon | chat::kWindowerChatInput);
+    if (lua_toboolean(L, 3)) {
         mode |= chat::kFromAddon;
+        if (lua_toboolean(L, 4))
+            mode |= chat::kWindowerChatInput;
+    }
     chat::run(mode, std::string(line, length));
     return 0;
 }

@@ -36,7 +36,7 @@ const char* raw_command(const char* line)
 int handled_line(size_t queued_before, int mode)
 {
     const int kind = mode & 0xFF;
-    if (kind < 2 || kind > 7 || g_commands.size() != queued_before + 1 || (g_commands.back().first & ~kFromAddon) != 1 ||
+    if (kind < 2 || kind > 7 || g_commands.size() != queued_before + 1 || (g_commands.back().first & ~(kFromAddon | kWindowerChatInput)) != 1 ||
         raw_command(g_commands.back().second.c_str()) == nullptr)
         return 0;
     const std::string copy = std::move(g_commands.back().second);

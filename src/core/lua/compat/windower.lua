@@ -2078,7 +2078,8 @@ local noted = {}
 --   'incoming chunk', 'outgoing chunk' (id, original, modified, injected, blocked): each packet the game gets or sends,
 --     its 4-byte header first, as it came and as it is now
 --   'incoming text' (original, modified, original_mode, modified_mode, blocked): each line coming into the chat log
---   'outgoing text' (original, modified, blocked): each line going to the game that no command took
+--   'outgoing text' (original, modified, blocked, source): line going to the game that no command took
+--   Source 1 for the verified chat-input route; leave other routes at their previous arity.
 -- VanaCore's event is listened for once an addon listens for one of these (until then they go by without calling in).
 local CHANGING = {
     ['incoming chunk'] = { event = 'packet_in', field = 'data_modified',
@@ -2092,7 +2093,13 @@ local CHANGING = {
                                      e.blocked
                           end },
     ['outgoing text'] = { event = 'text_out', field = 'message_modified',
-                          args = function (e) return e.message, e.message_modified, e.blocked end },
+                          args = function (e)
+                              -- Source 1 for chat input. Do not assign unverified source codes.
+                              if e.windower_chat_input or (not e.injected and e.mode == 1) then
+                                  return e.message, e.message_modified, e.blocked, 1
+                              end
+                              return e.message, e.message_modified, e.blocked
+                          end },
 }
 local heard = {}
 
@@ -3011,7 +3018,7 @@ end
 -- and its autocomplete reads what's typed). paste: the clipboard's text after what's in it.
 windower.chat = partial('windower.chat', {
     input = function (text)
-        vana.chat.run(tostring(text), 1, true)
+        vana.chat.run(tostring(text), 1, true, true)
     end,
     is_open = function () return game.world().chat_open end,
     get_input = function () return (vana.chat.input()) end,

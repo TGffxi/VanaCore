@@ -119,6 +119,7 @@ bool g_writing = false;   // flush() writing VanaCore's own lines (injected)
 bool g_installed = false;
 bool g_injecting = false; // running a line from run()
 bool g_from_addon = false; // ... one an addon or plugin handed the game (kFromAddon)
+bool g_windower_chat_input = false; // ... specifically Windower chat.input
 bool g_in_handler = false;
 bool g_lines_dropped = false;
 std::deque<std::pair<int, std::string>> g_waiting; // lines for the chat log, oldest first
@@ -166,6 +167,7 @@ int __cdecl parse_input(const char* line, int mode)
         text.mode = text.mode_modified = mode & 0xFF;
         text.message = text.modified = line;
         text.injected = g_injecting;
+        text.windower_chat_input = g_windower_chat_input;
         g_in_text = true;
         bool blocked = false;
         try {
@@ -2770,9 +2772,11 @@ void on_frame()
         }
         g_injecting = (mode & kTyped) == 0;
         g_from_addon = (mode & kFromAddon) != 0;
-        parse_input(line.c_str(), mode & ~(kTyped | kFromAddon));
+        g_windower_chat_input = (mode & kWindowerChatInput) != 0;
+        parse_input(line.c_str(), mode & ~(kTyped | kFromAddon | kWindowerChatInput));
         g_injecting = false;
         g_from_addon = false;
+        g_windower_chat_input = false;
     }
 }
 
@@ -2783,11 +2787,14 @@ void execute(int mode, const std::string& line)
         return;
     }
     const bool injecting = g_injecting, from_addon = g_from_addon;
+    const bool windower_chat_input = g_windower_chat_input;
     g_injecting = true;
     g_from_addon = (mode & kFromAddon) != 0;
-    parse_input(line.c_str(), mode & ~kFromAddon);
+    g_windower_chat_input = (mode & kWindowerChatInput) != 0;
+    parse_input(line.c_str(), mode & ~(kFromAddon | kWindowerChatInput));
     g_injecting = injecting;
     g_from_addon = from_addon;
+    g_windower_chat_input = windower_chat_input;
 }
 
 bool ready()

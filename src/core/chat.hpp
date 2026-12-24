@@ -43,6 +43,8 @@ struct Text {
     bool indent_modified = false;
     std::string modified;
     bool injected = false;
+    // Outgoing only: original route was Windower chat.input (not send_command).
+    bool windower_chat_input = false;
 };
 using TextHandler = bool (*)(bool incoming, Text& text); // true: blocked
 void set_text_handler(TextHandler handler);
@@ -65,6 +67,8 @@ inline constexpr int kTyped = 0x40000000;
 // trigger doesn't run again for one (aliases::expand): with /alias /dismount /all /dismount, Send's input /dismount
 // here and on the other characters is the game's /dismount.
 inline constexpr int kFromAddon = 0x20000000;
+// Internal provenance bit; never forwarded to the FFXI parser.
+inline constexpr int kWindowerChatInput = 0x10000000;
 void run(int mode, std::string line);
 
 // Runs `line` now, as injected (see set_command_handler), or on the next frame when a command is
