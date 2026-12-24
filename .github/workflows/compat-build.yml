@@ -1,0 +1,48 @@
+name: VanaCore 0.9.78 compatibility build
+on:
+  push:
+    branches: [compat-0.9.78]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check source scope
+        shell: pwsh
+        run: |
+          git diff --check 4fef1bf138df6542b7dd7773f1cba85de6f68bc6 HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git diff --stat 4fef1bf138df6542b7dd7773f1cba85de6f68bc6 HEAD
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build and package using upstream routine
+        shell: cmd
+        run: call build-release.bat
+      - name: Validate release files and write checksums
+        shell: pwsh
+        run: |
+          $root = "build/package/VanaCore"
+          $required = @("VanaCore.exe", "VanaCore.Core.dll", "LuaCore.dll", "dlss/VanaCore.Dlss.exe", "LICENSE.txt")
+          foreach ($name in $required) {
+            $p = Join-Path $root $name
+            if (!(Test-Path -LiteralPath $p -PathType Leaf) -or (Get-Item -LiteralPath $p).Length -le 0) { throw "Missing or empty: $p" }
+          }
+          $lines = foreach ($name in $required) {
+            $hash = (Get-FileHash -LiteralPath (Join-Path $root $name) -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $name"
+          }
+          $lines | Set-Content -Encoding ascii (Join-Path $root "COMPAT-SHA256.txt")
+          @("Upstream: 0.9.78", "Patch: R4", "Commit: $env:GITHUB_SHA", "Experimental build; no live game verification.") | Set-Content -Encoding ascii (Join-Path $root "COMPAT-BUILD.txt")
+      - name: Upload test package
+        uses: actions/upload-artifact@v4
+        with:
+          name: VanaCore-0.9.78-compat-R4
+          path: build/package/VanaCore/
+          if-no-files-found: error
+          retention-days: 14
